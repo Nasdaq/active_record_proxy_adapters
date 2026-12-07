@@ -1,6 +1,7 @@
 ## [Unreleased]
 
 - Drop Ruby 3.2 support [d4e4bc8](https://github.com/Nasdaq/active_record_proxy_adapters/commit/d4e4bc8cd191919698ac09496af64a8cf76c0004)
+- Fix stickiness cookie Set-Cookie header for strict HTTP clients [069aa9d](https://github.com/Nasdaq/active_record_proxy_adapters/commit/069aa9d)
 - Avoid replica connection checkout/checkin for every read query [4be5c8e](https://github.com/Nasdaq/active_record_proxy_adapters/commit/4be5c8ecf78eedf7999a4f95c98c511ee0b4e466)
 
 ## [0.11.0] - 2026-05-11
