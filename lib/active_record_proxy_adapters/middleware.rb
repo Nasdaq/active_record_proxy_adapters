@@ -32,11 +32,16 @@ module ActiveRecordProxyAdapters
     end.freeze
 
     COOKIE_WRITER = lambda do |headers, cookie_hash, options|
+      # No writes tracked, nothing to make sticky.
+      return if cookie_hash.empty?
+
       cookie           = DEFAULT_COOKIE_OPTIONS.merge(options)
-      max_value        = cookie_hash.values.max || 0
+      max_value        = cookie_hash.values.max
       then_time        = Time.at(max_value).utc
       expires          = then_time + proxy_delay(cookie_hash.key(max_value)) + COOKIE_BUFFER
-      max_age          = expires - then_time
+      # RFC 6265 only allows digits in Max-Age, so a fractional value such as 7.0
+      # gets the whole Set-Cookie header rejected by strict clients.
+      max_age          = [(expires - Time.now.utc).ceil, 0].max
       cookie[:expires] = expires
       cookie[:max_age] = max_age
       cookie[:value]   = cookie_hash.to_json
