@@ -47,11 +47,11 @@ RSpec.describe ActiveRecordProxyAdapters::Middleware do
     end
 
     context "when context cookie is not set" do
-      it "initializes the cookie with an empty hash" do
+      it "does not set the cookie" do
         env = {}
         _, headers, = middleware.call(env)
 
-        expect(headers["Set-Cookie"]).to include("arpa_context=#{CGI.escape("{}")}")
+        expect(headers).not_to have_key("Set-Cookie")
       end
     end
 
@@ -67,12 +67,23 @@ RSpec.describe ActiveRecordProxyAdapters::Middleware do
       end
 
       context "when cookie is malformed" do
-        it "initializes the cookie with an empty hash" do
+        it "does not set the cookie" do
           env = { "HTTP_COOKIE" => "arpa_context=malformed_json" }
 
           _, headers, = middleware.call(env)
 
-          expect(headers["Set-Cookie"]).to include("arpa_context=#{CGI.escape("{}")}")
+          expect(headers).not_to have_key("Set-Cookie")
+        end
+      end
+
+      context "when all tracked writes are outside the stickiness window" do
+        it "expires the cookie" do
+          cookie_hash = { "sqlite3_primary" => 1.hour.ago.utc.to_f }
+          env         = { "HTTP_COOKIE" => to_cookie_string(cookie_hash) }
+
+          _, headers, = middleware.call(env)
+
+          expect(from_cookie_string(headers["Set-Cookie"])["max-age"]).to eq("0")
         end
       end
     end
@@ -88,6 +99,14 @@ RSpec.describe ActiveRecordProxyAdapters::Middleware do
         cookie_expiry = from_cookie_string(headers["Set-Cookie"])["expires"]
 
         expect(Time.parse(cookie_expiry)).to eq((2 + 5).seconds.from_now) # proxy delay + cookie buffer
+      end
+
+      it "sets an integer max-age" do
+        env = { "HTTP_COOKIE" => to_cookie_string({}) }
+
+        _, headers, = middleware.call(env)
+
+        expect(from_cookie_string(headers["Set-Cookie"])["max-age"]).to eq("7") # proxy delay + cookie buffer
       end
     end
 
